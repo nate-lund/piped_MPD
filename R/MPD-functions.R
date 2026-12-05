@@ -2,14 +2,15 @@
 
 #' [Test code]
 # data = tar_read(raw_data)
+# data = read_excel("_inputs/_measurements/all_raw_data.xlsx")
 
 split_data = function(data){
   
   # Read in data
   data2 <- data %>% 
-    # Create a unqique ID for each infiltration measurement
+    # Create a unique ID for each infiltration measurement
     mutate(
-      index = factor((paste(date, site, test_location, sep = "_")))
+      index = factor((paste(date, site, test_number, sep = "_")))
     ) %>% 
     as.data.frame()
   
@@ -44,7 +45,7 @@ split_data = function(data){
 #================================ Compute K_sat ================================
 
 #' [Test code]
-# path = "_split-measurements/2026-11-12_ARB-JW_1.csv"
+# path = "_split-measurements/2024-05-25_EW_E_24_3.csv"
 
 compute_Ksat = function(path){
   
@@ -63,7 +64,7 @@ compute_Ksat = function(path){
   eta = 0.43 # Soil porosity, assumed??
   
   # Parameters pulled from data
-  H_0 = max(df$height) # Initial water depth
+  H_0 = max(df$height_cm) # Initial water depth
   moist_initial = unique(df$initial_moisture_pc / 100) # Initial moisture content (unitless proportion)
   moist_final = unique(df$final_moisture_pc / 100) # Final moisture content (unitless proportion)
   
@@ -132,7 +133,8 @@ compute_Ksat = function(path){
   
   
   # Export file name, data with predictions, Ksat, and C in a list
-  list_out = list(file_name, df, K_sat, C, R_squared)
+  list_out = list(file_name = file_name, data = df, K_sat = K_sat,
+                  C = C, R_squared = R_squared)
   
   return(list_out)
   
@@ -150,7 +152,7 @@ plotting = function(input){
   plot = ggplot(data = input[[2]]) +
     geom_point(mapping = aes(x = hours, y = height_cm)) +
     geom_line(mapping = aes(x = hours, y = predic)) +
-    
+    scale_y_continuous(limits = c(0, 40)) +
     labs(
       title = input[[1]],
       x = "Time (hrs)",
@@ -168,7 +170,51 @@ plotting = function(input){
 }
 
 
-#================================ Plotting ================================
+#================================ Testing ================================
+# 
+# datat = read_csv("_split-measurements/2024-07-01_EW_E_24_15.csv") %>% 
+#   mutate(
+#     dh = c(0, diff(height_cm)),
+#     ddh = c(0, diff(dh))
+#          )
+# 
+# 
+# datat = read_csv("_split-measurements/2025-10-06_EW_G_25_3.csv") %>% 
+#   mutate(
+#     dh = c(0, diff(height_cm)),
+#     ddh = c(0, diff(dh))
+#   )
+# 
+# # Fit BP
+# bp <- breakpoints(height_cm ~ seconds + I(seconds^2), data = datat, h = 4, breaks = 1)
+# summary(bp)
+# datai$seconds[bp$breakpoints]  
+# 
+# datat$predic = fitted(bp, breaks = 1)
+# 
+# # Fit a second order polynomial to the water drop rate
+# fit <- lm(data = df,
+#           height_cm ~ hours +I(hours^2)
+# )
+# df$predic = predict(fit) # Generate predictions for plotting 
+# R_squared = summary(fit)$r.squared # Pull R2
+# 
+# 
+# ggplot(data = datat) +
+#   geom_point(mapping = aes(x = seconds, y = height_cm)) +
+#   geom_line(mapping = aes(x = seconds, y = predic))
+# 
+# 
+# ggplot(data = datat) +
+#   geom_point(mapping = aes(x = seconds, y = dh))
+# 
+# 
+# ggplot(data = datat) +
+#   geom_point(mapping = aes(x = seconds, y = ddh))
+# 
+# 
+
+
 
 
 

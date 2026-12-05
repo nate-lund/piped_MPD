@@ -1,7 +1,7 @@
 #================================ Packages ================================
 
 # List libraries needed
-libs <- c("httr", "jsonlite", "ggplot2", "terra", "leaflet", "ncdf4", "tidyr", "dplyr", "readr", "targets", "usethis", "sf", "targets", "visNetwork", "tarchetypes", "tidyterra", "performance", "see", "RColorBrewer", "lme4", "nlme", "readxl", "writexl", "emmeans", "splines", "lspline", "ggeffects", "lubridate", "cowplot", "gridGraphics", "broom", "DT", "flextable", "wesanderson", "ggspatial", "extrafont", "officer", "svglite", "ggspatial", "stringr", "ggh4x", "ggrepel", "magick", "broom.mixed", "lmerTest")
+libs <- c("httr", "jsonlite", "ggplot2", "terra", "leaflet", "ncdf4", "tidyr", "dplyr", "readr", "targets", "usethis", "sf", "targets", "visNetwork", "tarchetypes", "tidyterra", "performance", "see", "RColorBrewer", "lme4", "nlme", "readxl", "writexl", "emmeans", "splines", "lspline", "ggeffects", "lubridate", "cowplot", "gridGraphics", "broom", "DT", "flextable", "wesanderson", "ggspatial", "extrafont", "officer", "svglite", "ggspatial", "stringr", "ggh4x", "ggrepel", "magick", "broom.mixed", "lmerTest", "strucchange")
 
 # Install missing libraries
 installed_libs <- libs %in% rownames(installed.packages())
@@ -30,7 +30,7 @@ tar_source(
 
 #' [WHEN RUNNING FOR THE FIRST TIME]
 # Run commented out code below to clear storage:
-# tar_destroy(destroy = c("objects")); file.remove(list.files("_plot_outputs", full.names = TRUE))
+# tar_destroy(destroy = c("objects")); file.remove(list.files("_plot-outputs", full.names = TRUE)); file.remove(list.files("_split-measurements", full.names = TRUE))
 
 
 #================================ Targets ================================
@@ -54,7 +54,7 @@ list(
   
   ## Compute Ksat values ====
   tar_target(
-    Ksat_list,
+    Ksat_list, # file_name, df, K_sat, C, R_squared
     compute_Ksat(split_list),
     pattern = map(split_list),
     iteration = "list"
@@ -72,7 +72,9 @@ list(
   ## Bind ksats ====
   tar_target(
     all_Ksats,
-    bind_rows(Ksat_list[[2]])
+    do.call(rbind, lapply(Ksat_list, function(x)
+      data.frame(file_name = x$file_name, K_sat = x$K_sat,
+                 C = x$C, R_squared = x$R_squared)))
   )
   
   
