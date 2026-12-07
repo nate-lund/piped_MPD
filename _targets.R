@@ -75,7 +75,12 @@ list(
     do.call(rbind, lapply(Ksat_list, function(x)
       data.frame(file_name = x$file_name, K_sat = x$K_sat,
                  C = x$C, R_squared = x$R_squared)))
+  ),
+  
+  ## Save Ksats as .csv ====
+  tar_target(
+    save_Ksats,
+    write.csv(all_Ksats, "_data-outputs/ksats.csv", row.names = FALSE),
+    format = "file"
   )
-  
-  
 )
