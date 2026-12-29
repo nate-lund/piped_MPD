@@ -17,8 +17,8 @@ lapply(libs, library, character.only = T)
 
 # Set target options:
 tar_option_set(
-  packages = c(libs), # Packages that your targets need for their tasks.
-  error = "continue" # tar_make() will continue even if it hits one error
+  packages = c(libs)#, # Packages that your targets need for their tasks.
+  #error = "continue" # tar_make() will continue even if it hits one error
 )
 
 # Run the R scripts in the R/ folder with functions

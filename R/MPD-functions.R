@@ -15,10 +15,14 @@ cleanup_data = function(input){
       hours = seconds/3600,
       index = factor((paste(date, site, test_number, sep = "_")))
     ) %>% 
-    select(-test_name)
+    select(-test_name) %>% 
+    
+    # Drop height <=2cm
+    filter(height_cm >= 2)
   
-  # output1 = output %>% 
-  #   filter(year == 2024)
+  # output1 = output %>%
+  #   filter(year == 2024) %>% 
+  #   mutate(diff = initial_moisture_pc - final_moisture_pc)
   # 
   # hist(output1$initial_moisture_pc)
   
@@ -219,6 +223,11 @@ prepro_ksat = function(input){
 
 stats_ksat = function(input){
   
+  input %>% 
+    group_by(year, worms) %>% 
+    summarize(mean = mean(K_sat), sd = sd(K_sat))
+  
+  
   # Pull unique years of measurement for comparisons
   years = unique(input$year)
   
@@ -231,6 +240,8 @@ stats_ksat = function(input){
     # Fit lm (lm slope is the same as t-test)
     model = lm(data = inputi, K_sat ~ worms)
   
+    print(check_model(model, check = c("linearity", "homogeneity", "qq", "normality")))
+    
     coefs = tidy(model) %>% 
       mutate(year = i)
     
@@ -241,9 +252,22 @@ stats_ksat = function(input){
     
   }
   
+  output2 = output %>%
+    group_by(year) %>% 
+    mutate(
+      mean = if_else(term == "(Intercept)",
+                     estimate,
+                     estimate + estimate[term == "(Intercept)"]),
+      mean_se = if_else(
+        term == "(Intercept)",
+        std.error,
+        sqrt(std.error^2 - std.error[term == "(Intercept)"]^2))
+    ) %>% 
+    ungroup()
+  
   # Save
   out_path = "_data-outputs/ksat_stats.csv"
-  write.csv(output, out_path, row.names = FALSE)
+  write.csv(output2, out_path, row.names = FALSE)
   
   return(out_path)
   
@@ -253,7 +277,7 @@ stats_ksat = function(input){
 #================================ All plots ================================
 
 #' [Test code]
-# input = tar_read(raw_data)
+# input = tar_read(clean_data)
 
 plot_all = function(input){
   
