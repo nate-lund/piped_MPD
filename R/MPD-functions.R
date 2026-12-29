@@ -1,8 +1,34 @@
+#================================ Clean data ================================
+
+#' [Test code]
+# input = tar_read(raw_data)
+
+cleanup_data = function(input){
+
+  new_cols = c("worms", "location", "yr")
+  
+  output = separate(input, site, into = new_cols, sep = "_",
+                remove = FALSE, convert = TRUE) %>% 
+    mutate(
+      date = as.Date(date),
+      year = format(date, "%Y"),
+      hours = seconds/3600,
+      index = factor((paste(date, site, test_number, sep = "_")))
+    ) %>% 
+    select(-test_name)
+  
+  # output1 = output %>% 
+  #   filter(year == 2024)
+  # 
+  # hist(output1$initial_moisture_pc)
+  
+  return(output)
+}
+
 #================================ Split data ================================
 
 #' [Test code]
-# data = tar_read(raw_data)
-# data = read_excel("_inputs/_measurements/all_raw_data.xlsx")
+# data = tar_read(clean_data)
 
 split_data = function(data){
   
@@ -50,11 +76,7 @@ split_data = function(data){
 compute_Ksat = function(path){
   
   # Read in data
-  df = read.csv(path) %>%
-    # Convert seconds to hours
-    mutate(hours = seconds/3600)
-  
-  
+  df = read.csv(path)
   
   # Define variables from data
   # Fixed parameters
@@ -168,6 +190,120 @@ plotting = function(input){
   return(out_path)
   
 }
+
+
+#================================ Ksat pre-proroccessing ================================
+
+#' [Test code]
+# input = tar_read(all_Ksats)
+
+prepro_ksat = function(input){
+  new_cols = c("date", "worms", "site", "yr", "test_location")
+  
+  output = separate(input, file_name, into = new_cols, sep = "_",
+                    remove = FALSE, convert = TRUE) %>% 
+    mutate(
+      date = as.Date(date),
+      year = format(date, "%Y")
+      ) %>% 
+    select(-file_name)
+  
+  return(output)
+  
+}
+
+#================================ Ksat stats ================================
+
+#' [Test code]
+# input = tar_read(clean_Ksats)
+
+stats_ksat = function(input){
+  
+  # Pull unique years of measurement for comparisons
+  years = unique(input$year)
+  
+  # Perform lm on each year
+  for(i in years){
+    # Grab year i's data
+    inputi = input %>% 
+      filter(year == i)
+    
+    # Fit lm (lm slope is the same as t-test)
+    model = lm(data = inputi, K_sat ~ worms)
+  
+    coefs = tidy(model) %>% 
+      mutate(year = i)
+    
+    # Pull results together
+    ifelse(i == first(years),
+           output <- coefs,
+           output <- merge(output, coefs, all = TRUE))
+    
+  }
+  
+  # Save
+  out_path = "_data-outputs/ksat_stats.csv"
+  write.csv(output, out_path, row.names = FALSE)
+  
+  return(out_path)
+  
+}
+
+
+#================================ All plots ================================
+
+#' [Test code]
+# input = tar_read(raw_data)
+
+plot_all = function(input){
+  
+  # Plot
+  plot = ggplot(data = input, aes(y = height_cm, x = hours, group = index)) +
+    geom_line() +
+    geom_point() +
+    facet_wrap(vars(year, worms), ncol = 2) +
+    
+    scale_x_continuous(
+      name = "Time (hrs)",
+      trans = scales::pseudo_log_trans(sigma = 0.25, base = 10),
+      breaks = c(0, 1, 2, 4, 6, 8),
+      expand = expansion(mult = c(0.15, 0.05))
+    ) +
+    
+    
+    theme(legend.position = "bottom",
+          panel.grid.major.x = element_line(color = "white"),
+          panel.grid.major.y = element_blank(),
+          panel.grid.minor = element_blank(),
+          panel.background = element_blank(),
+          text = element_text(family = "sans"),
+          panel.border = element_rect(color = "black", fill = NA, linewidth = 0.5),
+          
+          legend.key.width = unit(1.5, "cm"),
+          legend.key = element_blank(),
+          
+          strip.background = element_rect(
+            fill = "white",   # or any color
+            color = "white",  # border color
+            linewidth = 0.5
+          ),
+          strip.placement = "outside",
+          strip.text = element_text(
+            family = "sans",
+            size = 12,
+            color = "black",
+            hjust = 0,   # left
+            vjust = 0  # vertical centering
+            
+          )
+    )
+  
+  out_path = "_plot-outputs/all_plot.png"
+  ggsave(out_path, plot, width = 12, height = 14)
+  
+  return(out_path)
+}
+
 
 
 #================================ Testing ================================

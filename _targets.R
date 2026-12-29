@@ -30,7 +30,7 @@ tar_source(
 
 #' [WHEN RUNNING FOR THE FIRST TIME]
 # Run commented out code below to clear storage:
-# tar_destroy(destroy = c("objects")); file.remove(list.files("_plot-outputs", full.names = TRUE)); file.remove(list.files("_split-measurements", full.names = TRUE))
+tar_destroy(destroy = c("objects"), ask = FALSE); file.remove(list.files("_plot-outputs", full.names = TRUE)); file.remove(list.files("_split-measurements", full.names = TRUE))
 
 
 #================================ Targets ================================
@@ -41,15 +41,21 @@ list(
   ### Read bulk data ====
   tar_target(
     raw_data,
-    read_excel(path = list.files("_inputs/_measurements", full.names = TRUE),
-               sheet = "Sheet1"),
+    read_excel(path = list.files("_inputs/_measurements", pattern = "\\.xlsx$", full.names = TRUE),
+               sheet = "data"),
     cue = tar_cue(mode = "always")
+  ),
+  
+  ### Clean bulk data ====
+  tar_target(
+    clean_data,
+    cleanup_data(raw_data)
   ),
   
   ### Split bulk data for sharding? ====
   tar_target(
     split_list,
-    split_data(raw_data)
+    split_data(clean_data)
   ),
   
   ## Compute Ksat values ====
@@ -77,10 +83,29 @@ list(
                  C = x$C, R_squared = x$R_squared)))
   ),
   
+  ## Clean up ksats ====
+  tar_target(
+    clean_Ksats,
+    prepro_ksat(all_Ksats)
+  ),
+  
+  ## Perform stats ====
+  tar_target(
+    Ksat_stats,
+    stats_ksat(clean_Ksats)
+  ),
+  
   ## Save Ksats as .csv ====
   tar_target(
     save_Ksats,
-    write.csv(all_Ksats, "_data-outputs/ksats.csv", row.names = FALSE),
+    write.csv(clean_Ksats, "_data-outputs/ksats.csv", row.names = FALSE),
+    format = "file"
+  ),
+  
+  ## Plot all ====
+  tar_target(
+    all_plot,
+    plot_all(clean_data),
     format = "file"
   )
 )
